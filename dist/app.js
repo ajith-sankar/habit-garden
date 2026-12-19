@@ -11,13 +11,16 @@ const empty=()=>({done:[],logs:[],note:'',mood:-1}),day=()=>db.days[key]??=empty
 function streak(){let k=today(),n=0;if(!db.days[k]?.done.length)k=shift(k,-1);while(db.days[k]?.done.length){n++;k=shift(k,-1)}return n}
 function toast(t){clearTimeout(timer);$('#toast').textContent=t;timer=setTimeout(()=>$('#toast').textContent='',2400)}
 function go(p,k=today()){page=p;key=k;if(p===2)month=k.slice(0,7);render();window.scrollTo(0,0)}
+let gardenSession
 function render(){
+gardenSession?.stop();gardenSession=null
 
 $('nav').innerHTML=['Today','My Garden','Progress'].map((n,i)=>'<button onclick="go('+i+')" class="'+(page===i?'on':'')+'">'+icon(['house','sprout','chart-no-axes-column'][i])+n+'</button>').join('')
 $('#wallet').innerHTML=seedIcon+total()+' seeds'
 $('#streak').innerHTML=icon('flame')+streak()+'<span>day streak</span>'
-$('main').innerHTML=hero()+'<div class="grid view'+page+'">'+[journal,garden,progress][page]()+'</div>'
+$('main').innerHTML=page===1?gardenView():hero()+'<div class="grid view'+page+'">'+[journal,null,progress][page]()+'</div>'
 lucide.createIcons()
+if(page===1)gardenSession=startGarden()
 }
 const moods=['Rough','Low','Okay','Good','Great']
 function face(i){
@@ -54,11 +57,6 @@ let l=day().logs[i]
 show(l?'Edit activity':'Log activity','<label for="name">What did you do?</label><input id="name" required pattern=".*\\S.*" maxlength="120" value="'+esc(l?.name||'')+'" placeholder="e.g. Scrolled Instagram"><label for="minutes">Minutes (optional)</label><input id="minutes" type="number" min="1" max="1440" value="'+(l?.minutes||'')+'"><label for="value">How many seeds would you give yourself?</label><select id="value">'+[0,1,2,3,4,5].map(n=>'<option value="'+n+'" '+(l?.value===n?'selected':'')+'>'+n+(n?' seeds':' · Just log it')+'</option>').join('')+'</select><div class="actions"><button class="primary">Save activity</button>'+(l?'<button class="danger" type="button" onclick="day().logs.splice('+i+',1);update()">Delete</button>':'')+'</div>',()=>{
 let data={name:$('#name').value.trim(),minutes:+$('#minutes').value,value:+$('#value').value};if(l)Object.assign(l,data);else day().logs.push(data);update('Activity saved')})
 }
-function garden(){
-let t=total()
-return '<section><h2>'+icon('flower-2')+'Plant collection</h2><p>Each flower grows as you earn seeds. Planting is free.</p>'+plants.map((p,i)=>'<div class="habit"><span class="tile" style="background:#f4f5e9;color:'+(i?petals[i]:'#ad9326')+'">'+icon('flower')+'</span><strong>'+p+'</strong><button class="soft" style="margin-left:auto" onclick="plant('+i+')" '+(t<levels[i]?'disabled>'+icon('lock')+levels[i]+' seeds': '>'+(db.garden.includes(i)?'Put away':'Plant'))+'</button></div>').join('')+'</section><section><h2>'+icon('sprout')+'My planters</h2>'+planters()+'<h2>'+icon('sun')+'Garden sky</h2><div class="actions">'+['Daylight','Sunset','Twilight'].map((s,i)=>'<button class="'+(db.sky===i?'primary':'soft')+'" onclick="db.sky='+i+';update()">'+s+'</button>').join('')+'</div><p>Earn seeds for habits and activities. When a new flower unlocks, choose Plant to add it to the garden.</p><button class="soft" onclick="go(2)">View achievements</button></section>'
-}
-function plant(i){db.garden=db.garden.includes(i)?db.garden.filter(j=>j!==i):[...db.garden,i];update()}
 function progress(){
 let start=date(month+'-01'),days=Object.keys(db.days).filter(k=>k.startsWith(month)),sum=days.reduce((s,k)=>s+points(db.days[k]),0),active=Object.keys(db.days).filter(k=>db.days[k].done.length),notes=Object.values(db.days).filter(d=>d.note.trim()).length
 let best=0
@@ -79,6 +77,7 @@ async function restore(el){
 if(!el.files.length)return
 try{
 let x=JSON.parse(await el.files[0].text()),num=(v,max)=>Number.isSafeInteger(v)&&v>=0&&v<=max,valid=k=>typeof k==='string'&&/^\d{4}-\d\d-\d\d$/.test(k)&&dateKey(date(k))===k
+if(x.beds!==undefined&&(!Array.isArray(x.beds)||x.beds.length!==6||!x.beds.every(b=>b===null||(num(b.kind,4)&&num(b.drinks,3)&&(!b.last||valid(b.last))))))throw Error()
 if(!num(x.sky,2)||!x.garden.every(i=>num(i,4))||!x.habits.every(h=>num(h.id,Number.MAX_SAFE_INTEGER)&&num(h.type,9)&&typeof h.name==='string')||Array.isArray(x.days)||typeof x.days!=='object'||!Object.entries(x.days).every(([k,d])=>valid(k)&&num(d.mood+1,5)&&typeof d.note==='string'&&d.done.every(i=>x.habits.some(h=>h.id===i))&&d.logs.every(l=>typeof l.name==='string'&&num(l.value,5)&&num(l.minutes,1440))))throw Error()
 if(confirm('Replace this browser’s journal with the selected backup?')){db=x;update('Journal restored')}
 }catch{alert('Choose a valid Habit Garden backup.')}

@@ -82,3 +82,47 @@ nav button{font-size:13px;padding:8px 6px}h2 svg.lucide{width:20px!important}.mo
 .wrap{width:96%}.brand{font-size:18px}.brand svg{width:24px}.week b{width:24px;height:24px}h2{font-size:20px}.soft,.primary{padding:9px}.tools button{font-size:12px}nav button svg.lucide{width:15px}.moods svg{width:32px;height:32px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.world{overflow:hidden;background:#fffefa;border-radius:24px;border:1px solid var(--line)}
+.world.expanded{position:fixed;inset:0;border:0;border-radius:0;z-index:4}
+body:has(.expanded){overflow:hidden}
+#field{position:relative;height:clamp(480px,69vh,810px);background:#c9e7d8;isolation:isolate;user-select:none;-webkit-user-select:none}
+.expanded #field{height:100dvh}
+.expanded .guide{display:none}
+#walk{z-index:0;display:block;touch-action:none;cursor:grab;image-rendering:auto}
+#walk:active{cursor:grabbing}
+.worldHead,.orbit,#stick,#do{position:absolute;display:flex;align-items:center;gap:8px}
+.worldHead{left:20px;right:20px;top:20px;pointer-events:none}
+.worldHead b,.worldHead button,.orbit button{border-radius:40px;background:#fffdf1ef;box-shadow:0 2px 10px #25391d26;backdrop-filter:blur(7px)}
+.worldHead b{margin-right:auto;font:500 22px Fraunces,serif;letter-spacing:-.03em;padding:10px 21px}
+.worldHead button,.orbit button{pointer-events:auto;width:43px;height:43px}
+.worldHead button:hover,.orbit button:hover{background:white}
+.orbit{right:22px;bottom:86px}
+#stick{border:2px solid #ffffffb0;background:#17362445;bottom:22px;left:23px;border-radius:50%;width:106px;height:106px;justify-content:center;touch-action:none;cursor:move}
+#stick div{width:45px;height:45px;border-radius:50%;background:#fffdf1ee;box-shadow:0 2px 9px #3334}
+#do{bottom:22px;right:22px;font-size:16px;border:2px solid #ffffffba;box-shadow:0 3px 12px #182b2045;padding:13px 22px}
+.guide,.guide span{display:flex;align-items:center;gap:9px;font-weight:500}
+.guide{justify-content:space-between;padding:17px 25px;color:#506753;font-size:14px}
+.bedPanel{margin-top:20px}
+#bedList{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-top:18px}
+#bedList button{display:flex;align-items:flex-start;text-align:left;flex-direction:column;background:#f4f5eb;padding:16px;gap:4px;border-radius:16px;border:1px solid #e6eadc}
+#bedList button:hover{background:#e3f0da}
+#bedList span{font-size:13px;color:#6a7c63}
+#bedList strong{font-family:Fraunces;font-size:20px;font-weight:500}
+#bedList small{font-weight:500}
+.noGL{padding:36px 6%;background:linear-gradient(#fff9ecdd,#fff9eccc),url(meadow.webp) center/cover;height:100%}
+#toast{z-index:9}
+@media(max-width:960px){#bedList{grid-template-columns:repeat(3,1fr)}.guide span+span{display:none}}
+@media(max-width:640px){
+ #field{height:clamp(390px,62svh,620px)}
+ .worldHead{left:10px;right:10px;top:12px;gap:5px}
+ .worldHead b{font-size:18px;padding:9px 12px}
+ .worldHead button,.orbit button{width:38px;height:38px}
+ #stick{width:94px;height:94px;bottom:16px;left:12px}
+ #stick div{width:38px;height:38px}
+ #do{right:11px;bottom:16px;font-size:14px;padding:12px 15px}
+ .orbit{right:12px;bottom:72px}
+ .guide{padding:13px;font-size:13px}
+ #bedList{grid-template-columns:repeat(2,1fr);gap:8px}
+ #bedList button{padding:12px}
+ .bedPanel h2{font-size:20px}.bedPanel h2 svg{display:none}
+}
