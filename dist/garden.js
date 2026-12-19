@@ -18,7 +18,7 @@ function tend(i,kind){
 }
 function gardenView(){
  loadBeds()
- return '<div class="world"><div id="field"><canvas id="walk" aria-label="3D garden. Click to walk or use WASD. Press space next to a bed."></canvas><div class="worldHead"><b>My garden</b><button onclick="gardenHelp()" aria-label="Garden controls">'+icon('circle-help')+'</button><button onclick="changeSky()" id="skyMode" aria-label="Change time of day">'+icon(['sun','sunset','moon'][db.sky])+'</button><button onclick="expandGarden()" aria-label="Toggle expanded garden">'+icon('maximize')+'</button></div><div id="stick"><div></div></div><div class="orbit"><button aria-label="Rotate left" onclick="gardenSession.turn(-1)">'+icon('rotate-ccw')+'</button><button aria-label="Rotate right" onclick="gardenSession.turn(1)">'+icon('rotate-cw')+'</button></div><button id="do" class="primary" onclick="gardenSession.act()"></button></div><div class="guide"><span>'+icon('mouse-pointer-2')+' Tap a bed to walk over · Drag to look around</span><span>WASD to move · Space to interact</span></div></div><section class="bedPanel"><div class="between"><h2>'+icon('sprout')+'Planting beds</h2><button class="soft" onclick="collection()">Flowers · '+levels.filter(v=>v<=total()).length+'/5</button></div><div id="bedList"></div></section>'
+ return '<div class="world"><div id="field"><canvas id="walk" aria-label="3D garden. Click to walk or use WASD. Press space next to a bed."></canvas><div class="worldHead"><b>3D Garden</b><button onclick="gardenHelp()" aria-label="Garden controls">'+icon('circle-help')+'</button><button onclick="changeSky()" id="skyMode" aria-label="Change time of day">'+icon(['sun','sunset','moon'][db.sky])+'</button><button onclick="expandGarden()" aria-label="Toggle expanded garden">'+icon('maximize')+'</button></div><div id="stick"><div></div></div><div class="orbit"><button aria-label="Rotate left" onclick="gardenSession.turn(-1)">'+icon('rotate-ccw')+'</button><button aria-label="Rotate right" onclick="gardenSession.turn(1)">'+icon('rotate-cw')+'</button></div><button id="do" class="primary" onclick="gardenSession.act()"></button></div><div class="guide"><span>'+icon('mouse-pointer-2')+' Tap a bed to walk over · Drag to look around</span><span>WASD to move · Space to interact</span></div></div><section class="bedPanel"><div class="between"><h2>'+icon('sprout')+'Planting beds</h2><button class="soft" onclick="collection()">Flowers · '+levels.filter(v=>v<=total()).length+'/5</button></div><div id="bedList"></div></section>'
 }
 function gardenHelp(){
  show('Garden controls','<p>Tap the ground to walk, or use the joystick, WASD or arrow keys. Drag the scene or use Q and E to rotate.</p><p>Tap a bed to approach it. Use the action button or Space to plant or water. You can also choose a bed from the list below.</p><p>Water each day for three days to grow a full flower. Habit seeds help flowers grow too. Mature plants stay in bloom even if you miss a day.</p><button type="button" class="primary" onclick="modal.close()">Got it</button>')
@@ -71,9 +71,12 @@ function startGarden(){
  refreshBeds()
  const canvas=$('#walk')
  let renderer
- try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false})}
+ try{
+  try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:false})}
+  catch{renderer=softwareGarden(canvas)}
+ }
  catch{
-  $('#field').innerHTML='<div class="noGL"><h2>My garden</h2><p>3D needs WebGL. You can still tend the beds below.</p>'+planters()+'</div>'
+  $('#field').innerHTML='<div class="noGL"><h2>My garden</h2><p>3D graphics could not start. You can still tend the beds below.</p>'+planters()+'</div>'
   return {stop(){},visit:bedMenu,plant(i,k){modal.close();if(tend(i,k))render()},water(i){this.plant(i)}}
  }
  const T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(49,1,.1,100)
@@ -218,6 +221,10 @@ function startGarden(){
  beds.forEach((_,i)=>grow(i))
  // Articulated gardener, facing local +Z.
  const player=group(scene,0,0,4.6),torso=group(player,0,.61,0),legs=[],arms=[]
+ if(renderer.software){
+  const shadow=ball(scene,0xb98e57,0,.038,0,.45,.012,.26)
+  player.add(shadow)
+ }
  const jeans=0x246173,skin=0xd78b5f,hair=0x4c2e26,shirt=0xffb336,straw=0xf9c973
  player.rotation.y=Math.PI
  ball(torso,shirt,0,.32,0,.303,.385,.211)
@@ -276,7 +283,7 @@ function startGarden(){
  let yaw=0,pitch=.365,path=[],goal=-1,near=-1,joyX=0,joyY=0,drag,phase=0,action=null,frame,prev=0,stopped=false,stickId=null
  const events=new AbortController()
  function listen(o,n,fn){o.addEventListener(n,fn,{signal:events.signal})}
- let lastDate=today()
+ let lastDate=today(),lastView=""
  function hint(){
   const b=db.beds[near]
   button.textContent=action?(action.water?'Watering…':action.clearing?'Clearing…':'Planting…'):goal>=0?'Walking…':near<0?'Find a bed':!b?'Plant here':b.last===today()?'View '+plants[b.kind]:'Water '+plants[b.kind]
@@ -361,7 +368,8 @@ function startGarden(){
  const observer=new ResizeObserver(resize);observer.observe(field);resize()
  function tick(now){
   if(stopped)return
-  const dt=Math.min(.05,(now-prev)*.001);prev=now
+  if(renderer.software&&now&&now-prev<33){frame=requestAnimationFrame(tick);return}
+  const dt=Math.min(.08,(now-prev)*.001);prev=now
   if(!action&&now%1000<60&&lastDate!==today()){lastDate=today();beds.forEach((_,i)=>grow(i));refreshBeds();hint()}
   const held=(...names)=>Number(names.some(k=>keys.has(k)))
   if(modal.open){keys.clear();center();frame=requestAnimationFrame(tick);return}
@@ -431,7 +439,12 @@ function startGarden(){
   let back=Math.min(distance*Math.cos(pitch),(7.4-v.x*Math.sign(sn))/(Math.abs(sn)||.001),((cs>0?12:6.7)-v.z*Math.sign(cs))/(Math.abs(cs)||.001))
   cam.position.set(v.x+sn*back,1+Math.sqrt(distance*distance-back*back),v.z+cs*back)
   cam.lookAt(v.x-sn*1.25,1.08,v.z-cs*1.25)
-  renderer.render(scene,cam)
+  if(renderer.software){
+   // Idle frames do not need to be rasterized again on the CPU.
+   const view=[v.x,v.z,player.rotation.y,pitch,yaw,cam.aspect,field.clientWidth,db.sky,near,lastDate].join(',')
+   if(view!==lastView||action||moving)renderer.render(scene,cam)
+   lastView=action||moving?'':view
+  }else renderer.render(scene,cam)
   frame=requestAnimationFrame(tick)
  }
  function stop(){

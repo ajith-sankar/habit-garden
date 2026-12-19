@@ -5,17 +5,18 @@ const types=['droplets','book-open','footprints','lotus','smartphone','sun','hea
 const colors=['#e3f3ff #337dc0','#f1e9ff #8b5ac2','#e5f5de #438950','#ffede0 #e97945','#ffe7ef #c25779']
 const plants=['Daisy','Poppy','Lavender','Sunflower','Rose'],petals=['#fff','#ff512b','#b486fc','#ffee24','#ff739e'],levels=[0,10,25,50,100]
 let db=JSON.parse(localStorage.getItem('garden-v1')||'null')||{habits:['Drink water','Read for 20 minutes','Go for a walk','Meditate for 5 minutes','Limit Instagram scrolling'].map((name,i)=>({name,id:i,type:i})),days:{},garden:[0],sky:0}
-let page=0,key=today(),month=key.slice(0,7),timer
+let page=window.location?.pathname.includes('/garden-3d')?1:0,key=today(),month=key.slice(0,7),timer
 function save(){try{localStorage.setItem('garden-v1',JSON.stringify(db));return true}catch{toast('Storage unavailable. Export a backup in Settings.');return false}}
 const empty=()=>({done:[],logs:[],note:'',mood:-1}),day=()=>db.days[key]??=empty(),points=d=>d?d.done.length*5+d.logs.reduce((n,l)=>n+l.value,0):0,total=()=>Object.values(db.days).reduce((n,d)=>n+points(d),0)
 function streak(){let k=today(),n=0;if(!db.days[k]?.done.length)k=shift(k,-1);while(db.days[k]?.done.length){n++;k=shift(k,-1)}return n}
 function toast(t){clearTimeout(timer);$('#toast').textContent=t;timer=setTimeout(()=>$('#toast').textContent='',2400)}
-function go(p,k=today()){page=p;key=k;if(p===2)month=k.slice(0,7);render();window.scrollTo(0,0)}
+function go(p,k=today()){if(window.history&&page!==p)window.history.replaceState(null,'',p===1?'/garden-3d/':'/')
+page=p;key=k;if(p===2)month=k.slice(0,7);render();window.scrollTo(0,0)}
 let gardenSession
 function render(){
 gardenSession?.stop();gardenSession=null
 
-$('nav').innerHTML=['Today','My Garden','Progress'].map((n,i)=>'<button onclick="go('+i+')" class="'+(page===i?'on':'')+'">'+icon(['house','sprout','chart-no-axes-column'][i])+n+'</button>').join('')
+$('nav').innerHTML=['Today','3D Garden','Progress'].map((n,i)=>'<button onclick="go('+i+')" class="'+(page===i?'on':'')+'">'+icon(['house','sprout','chart-no-axes-column'][i])+n+'</button>').join('')
 $('#wallet').innerHTML=seedIcon+total()+' seeds'
 $('#streak').innerHTML=icon('flame')+streak()+'<span>day streak</span>'
 $('main').innerHTML=page===1?gardenView():hero()+'<div class="grid view'+page+'">'+[journal,null,progress][page]()+'</div>'

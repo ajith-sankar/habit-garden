@@ -2,7 +2,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm')
 const Three=require('../dist/three.min.js'),lucide=require('../dist/icons.js')
 const data={}
-const src=['landscape','garden','app'].map(n=>fs.readFileSync('dist/'+n+'.js','utf8')).join('\n')
+const src=['landscape','software','garden','app'].map(n=>fs.readFileSync('dist/'+n+'.js','utf8')).join('\n')
 function session(support=true){
  let nodes={},frame,ms=0
  const stage={}
@@ -14,8 +14,12 @@ function session(support=true){
  }
  class Element {
   firstElementChild={style:{}}
-  clientWidth=1100
-  clientHeight=590
+  clientWidth=support?1100:756
+  clientHeight=support?590:480
+  getContext(){return {
+   createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),
+   putImageData:frame=>stage.pixels=frame.data
+  }}
   addEventListener(n,cb){this["on"+n]=cb}
   close(){this.open=false}
   showModal(){this.open=true}
@@ -30,6 +34,7 @@ function session(support=true){
    for(let el of Object.values(nodes))for(let m of (el.innerHTML||'').matchAll(/data-lucide="([^"]+)"/g))assert(lucide[m[1].split('-').map(x=>x.charAt(0).toUpperCase()+x.slice(1)).join('')],m[1])
   }},setTimeout(){},clearTimeout(){},setInterval(){},console})
  ctx.window.scrollTo=()=>{}
+ if(!support)ctx.window.location={pathname:'/garden-3d/'}
  vm.runInContext(src,ctx)
  return code=>vm.runInContext(code,ctx)
 }
@@ -65,9 +70,16 @@ assert(!tend(0,4));assert(tend(0,null));assert(!tend(0,4));assert(tend(0,0))
 assert.equal(total(),10);assert.equal(day().note,'എന്റെ ദിവസം')
 go(1);go(2);moveMonth(-1);go(0)
 `)
-session(false)(`
-go(1);assert($('#field').innerHTML.includes('WebGL'))
-gardenSession.visit(0);gardenSession.water(0)
+const soft=session(false)
+if(process.argv[2])fs.writeFileSync(process.argv[2],soft("stage.pixels"))
+soft(`
+assert.equal(page,1)
+assert(stage.pixels?.length===756*480*4)
+assert(new Set(stage.pixels).size>80)
+const first=stage.pixels.slice()
+gardenSession.turn(1);run(3)
+assert(stage.pixels.some((p,i)=>p!==first[i]))
+assert(tend(0))
 assert.equal(db.beds[0].last,today())
 go(0);assert.equal(day().note,'എന്റെ ദിവസം')
 `)
